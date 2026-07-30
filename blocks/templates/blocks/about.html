@@ -2,12 +2,22 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>حول النظام - البلوكات المعمارية</title>
+    <title>{{ page_title }}</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #eef2f7; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .about-card { background: #fff; padding: 40px; border-radius: 12px; max-width: 700px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); border-right: 6px solid #3498db; }
+        h1 { color: #1e293b; margin-bottom: 20px; font-size: 1.8rem; }
+        p { color: #475569; font-size: 1.15rem; line-height: 1.9; text-align: justify; }
+        .back-link { display: inline-block; margin-top: 25px; text-decoration: none; color: #3498db; font-weight: bold; }
+    </style>
 </head>
 <body>
-    <h1>حول نظام البلوكات المعمارية 🧱</h1>
-    <p>هذا النظام مصمم لإدارة وتصنيف أنواع البلوكات المعمارية والمواد البنائية بسهولة.</p>
-    <hr>
-    <a href="{% url 'blocks:home' %}">الرجوع للرئيسية</a>
+
+    <div class="about-card">
+        <h1>{{ page_title }} — {{ project_title|default:"ArchBlocks"|upper }}</h1>
+        <p>{{ about_text }}</p>
+        <a href="{% url 'blocks:home' %}" class="back-link">← العودة إلى الصفحة الرئيسية</a>
+    </div>
+
 </body>
 </html>
