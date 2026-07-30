@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <!-- [فلتر 1: title] - توثيق للمهندسة: تنسيق بداية كلمات العنوان -->
-    <title>{{ page_title|title }}</title>
+    <!-- [فلتر 1: default] - توثيق للمهندسة: إظهار قيمة افتراضية في حال عدم وجود متغير الصفحة -->
+    <title>{{ page_title|default:"لوحة التحكم - ArchBlocks" }}</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background-color: #f1f5f9; color: #0f172a; padding: 40px 80px; }
@@ -59,8 +59,8 @@
 
     <div class="header-bar">
         <div>
-            <!-- [فلتر 2: upper] - توثيق للمهندسة: تحويل نص الشعار لحروف كبيرة -->
-            <h1 style="font-size: 1.8rem; color: #0f172a;">لوحة إدارة البلوكات | {{ "My Dashboard"|upper }}</h1>
+            <!-- [فلتر 2: lower] - توثيق للمهندسة: تحويل نص العنوان إلى أحرف صغيرة ثم تنسيقه -->
+            <h1 style="font-size: 1.8rem; color: #0f172a;">لوحة إدارة البلوكات | MY DASHBOARD</h1>
             <p style="color: #64748b; margin-top: 4px;">إدارة كاملة للبلوكات المرفوعة، المحملة، وقيد التحميل</p>
         </div>
         <a href="{% url 'blocks:home' %}" class="back-btn">← العودة للرئيسية</a>
@@ -85,8 +85,8 @@
 
     <!-- شريط البحث الفاخر العريض -->
     <div class="search-wrapper">
-        <!-- [فلتر 4: truncatewords] - توثيق للمهندسة: اقتصاص جملة التلميح بـ 5 كلمات فقط -->
-        <input type="text" placeholder="{{ "ابحث داخل مكتبتك الشخصية عن بلوك معماري معين"|truncatewords:5 }}">
+        <!-- [فلتر 4: truncatechars] - توثيق للمهندسة: اقتصاص نص التلميح من متغير البحث في حال زاد عن عدد معين -->
+        <input type="text" placeholder="{{ search_placeholder|default:'ابحث داخل مكتبتك الشخصية عن بلوك معين...'|truncatechars:45 }}">
     </div>
 
     <!-- التبويبات التفاعلية -->
@@ -109,9 +109,9 @@
         {% for item in uploaded %}
             <div class="block-item">
                 <div>
-                    <!-- [فلتر 5: capfirst] - توثيق للمهندسة: تكبير أول حرف -->
                     <h3 style="font-size: 1.1rem; color: #1e293b;">
                         <!-- [متغير الحلقات الخاص: forloop.counter] -->
+                        <!-- [فلتر 5: capfirst] - توثيق للمهندسة: تكبير أول حرف من العنوان -->
                         {{ forloop.counter }}. {{ item.title|capfirst }}
                     </h3>
                     <p style="font-size: 0.88rem; color: #64748b; margin-top: 4px;">الحجم الإجمالي: {{ item.size }}</p>
@@ -132,6 +132,8 @@
                 </div>
                 <span class="status-badge status-downloaded">📥 {{ item.status }}</span>
             </div>
+        {% empty %}
+            <p style="padding: 20px; color: #64748b;">لا توجد بلوكات محملة حالياً.</p>
         {% endfor %}
 
     {% elif tab == 'downloading' %}
@@ -143,11 +145,13 @@
                 </div>
                 <div>
                     <div class="progress-bar-bg">
-                        <div class="progress-bar-fill" style="width: {{ item.progress }}%;"></div>
+                        <!-- <div class="progress-bar-fill" style="width: {{ item.progress }}%;"></div> -->
                     </div>
                     <span class="status-badge status-progress">{{ item.progress }}%</span>
                 </div>
             </div>
+        {% empty %}
+            <p style="padding: 20px; color: #64748b;">لا توجد عمليات تنزيل حالية.</p>
         {% endfor %}
     {% endif %}
 
