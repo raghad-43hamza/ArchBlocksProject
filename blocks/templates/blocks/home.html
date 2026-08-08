@@ -2,7 +2,6 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <!-- [فلتر: title] - تحويل أول حرف من كل كلمة إلى حرف كبير في عنوان الصفحة -->
     <title>{{ project_title|title }}</title>
     
     <style>
@@ -10,11 +9,12 @@
         body { background-color: #f8fafc; color: #1e293b; }
         
         .progress-bar-fill { 
-    height: 100%; 
-    background: #f59e0b; 
-    border-radius: 5px; 
-    width: calc(var(--w) * 1%); /* ينفذ النسبة المئوية بأمان دون إغضاب المحرر */
-}
+            height: 100%; 
+            background: #f59e0b; 
+            border-radius: 5px; 
+            width: calc(var(--w) * 1%); 
+        }
+
         /* Hero Section */
         .hero {
             position: relative;
@@ -30,8 +30,8 @@
         .header-nav { display: flex; justify-content: space-between; align-items: center; width: 100%; }
         .logo-text { font-weight: 900; font-size: 1.6rem; letter-spacing: 2px; color: #0f172a; }
 
+        .nav-links { display: flex; align-items: center; gap: 20px; }
         .nav-links a {
-            margin-right: 25px;
             text-decoration: none;
             font-weight: 700;
             font-size: 1.05rem;
@@ -102,7 +102,6 @@
         
         .blocks-grid { display: flex; flex-direction: column; gap: 16px; }
         
-        /* كروت البلوكات باللون الأزرق الفاتح جداً */
         .block-card { 
             background: #f9fdff; 
             border: 1px solid #bfd3dd; 
@@ -125,15 +124,13 @@
         
         .badge { padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; }
         .badge-arch { background: #e0f2fe; color: #0369a1; }
-        .badge-furn { background: #fce7f3; color: #be185d; }
-        .badge-struct { background: #dcfce7; color: #15803d; }
         
         .meta-pill { background: #ffffff; border: 1px solid #e2e8f0; padding: 4px 10px; border-radius: 6px; font-size: 0.82rem; color: #475569; font-weight: 600; }
         
         .block-actions { display: flex; align-items: center; gap: 18px; }
         .rating-badge { font-weight: bold; font-size: 0.95rem; }
 
-        /* تنسيقات الفوتر - الشعار والخطوط باللون الأبيض */
+        /* تنسيقات الفوتر */
         .site-footer {
             background-color: #032b45;
             color: #ffffff;
@@ -160,30 +157,35 @@
 
     <div class="hero">
         <div class="header-nav">
-            <!-- [فلتر: upper] - تحويل النص بالكامل لأحرف كبيرة (ARCHBLOCKS) -->
-            <div class="logo-text">{{ "ArchBlocks"|upper }}</div>
+            <div class="logo-text">{{ project_title|upper }}</div>
             <div class="nav-links">
                 <a href="{% url 'blocks:home' %}">الرئيسية</a>
                 <a href="{% url 'blocks:my_blocks' %}">بلوكاتي</a>
                 <a href="{% url 'blocks:about' %}">عن المنصة</a>
-                <a href="#">تسجيل الدخول</a>
+                
+                {% if user.is_authenticated %}
+                    <span style="font-weight: bold; color: #0284c7;">مرحباً، {{ user.username }}</span>
+                    {% if user.is_superuser %}
+                        <a href="/admin/" target="_blank" style="color: #dc2626; font-weight: bold;">لوحة الأدمن</a>
+                    {% endif %}
+                    <a href="{% url 'blocks:logout' %}">تسجيل الخروج</a>
+                {% else %}
+                    <a href="{% url 'blocks:login' %}">تسجيل الدخول</a>
+                {% endif %}
             </div>
         </div>
 
         <div class="hero-body-right">
-            <div class="search-container-right">
+            <!-- نموذج البحث -->
+            <form method="get" action="{% url 'blocks:home' %}" class="search-container-right">
                 <div class="search-box-right" style="flex-grow: 1;">
-                    <!-- [فلتر: lower] - تحويل النص بالكامل لأحرف صغيرة إنجليزية -->
-                    <input type="text" maxlength="30" placeholder="{{ "Search for Blocks..."|lower }}">
+                    <input type="text" name="q" value="{{ search_query }}" maxlength="30" placeholder="{{ search_placeholder|lower }}">
                 </div>
-                <button class="search-btn-small" title="بحث">🔍</button>
-            </div>
+                <button type="submit" class="search-btn-small" title="بحث">🔍</button>
+            </form>
 
-            <!-- [فلتر: capfirst] - جعل أول حرف في الجملة حرفاً كبيراً -->
             <h1 class="hero-title">{{ welcome_msg|capfirst }}</h1>
-            
-            <!-- [فلتر: default] - نص افتراضي احتياطي في حال غياب البيانات -->
-            <p class="hero-subtitle">{{ sub_title|default:"منصة هندسية شاملة لإدارة وتصفح البلوكات المعمارية" }}</p>
+            <p class="hero-subtitle">منصة هندسية شاملة لإدارة وتصفح البلوكات المعمارية</p>
 
             <div class="btn-group">
                 <a href="{% url 'blocks:my_blocks' %}" class="btn-primary">إدارة واختبار بلوكاتي</a>
@@ -194,78 +196,48 @@
         <div></div>
     </div>
 
-    <!-- قسم عرض الـ 3 أمثلة للبلوكات بتصميم عصري -->
+    <!-- قسم عرض البلوكات المفلترة ديناميكياً من قاعدة البيانات -->
     <div class="blocks-section" id="all-blocks">
         <div class="section-header">
-            <h2>قائمة البلوكات المتاحة</h2>
+            <h2>
+                قائمة البلوكات المتاحة 
+                {% if search_query %}
+                    (نتائج البحث عن: {{ search_query }})
+                {% endif %}
+            </h2>
         </div>
 
         <div class="blocks-grid">
-            
-            <!-- مثال 1 -->
+            {% for block in blocks %}
             <div class="block-card">
                 <div class="block-info">
                     <h3>
-                        <!-- [فلتر: truncatechars] - اقتصاص النص في حال طوله -->
-                        <a href="#" style="text-decoration:none; color:#0f172a;">{{ "واجهة زجاجية حديثة - Curtain Wall Modern System"|truncatechars:35 }}</a>
+                        <a href="{% url 'blocks:detail' block.id %}" style="text-decoration:none; color:#0f172a;">
+                            {{ block.name|truncatechars:40|title }}
+                        </a>
                     </h3>
                     <div class="block-meta">
-                        <span>الناشر: <b>م. رغد طاهر</b></span> | 
-                        <span class="badge badge-arch">معماري</span> | 
-                        <!-- [فلتر: filesizeformat] - تنسيق حجم الملف بشكل مقروء -->
-                        <span class="meta-pill">💾 {{ 4500000|filesizeformat }}</span>
+                        <span>الناشر: <b>{{ block.publisher.username }}</b></span> | 
+                        <span class="badge badge-arch">{{ block.category }}</span> | 
+                        <span class="meta-pill">💾 {{ block.size|filesizeformat }}</span>
                     </div>
                 </div>
                 <div class="block-actions">
-                    <!-- [فلتر: add] - دالة الجمع الرياضي -->
-                    <span style="font-size: 0.88rem; color: #64748b;">📥 {{ 140|add:20 }} تحميل</span>
-                    <span class="rating-badge" style="color: #16a34a;">⭐ ممتاز (4.9)</span>
-                    <!-- [فلتر: date] - تنسيق تاريخ النشر -->
-                    <span style="font-size: 0.8rem; color: #94a3b8;">📅 {{ "now"|date:"Y-m-d" }}</span>
+                    <span style="font-size: 0.88rem; color: #64748b;">📥 {{ block.downloads }} تحميل</span>
+                    <span class="rating-badge" style="color: #16a34a;">⭐ {{ block.rating }}</span>
+                    <span style="font-size: 0.8rem; color: #94a3b8;">📅 {{ block.created_at|date:"Y-m-d" }}</span>
                 </div>
             </div>
-
-            <!-- مثال 2 -->
-            <div class="block-card">
-                <div class="block-info">
-                    <h3><a href="#" style="text-decoration:none; color:#0f172a;">{{ "عمود دوري إغريقي تفصيلي - Classical Greek Column"|truncatechars:35 }}</a></h3>
-                    <div class="block-meta">
-                        <span>الناشر: <b>م. طاهرالوائل</b></span> | 
-                        <span class="badge badge-struct">إنشائي</span> | 
-                        <span class="meta-pill">💾 {{ 1800000|filesizeformat }}</span>
-                    </div>
-                </div>
-                <div class="block-actions">
-                    <span style="font-size: 0.88rem; color: #64748b;">📥 {{ 85|add:15 }} تحميل</span>
-                    <span class="rating-badge" style="color: #16a34a;">⭐ ممتاز (4.7)</span>
-                    <span style="font-size: 0.8rem; color: #94a3b8;">📅 {{ "now"|date:"Y-m-d" }}</span>
-                </div>
-            </div>
-
-            <!-- مثال 3 -->
-            <div class="block-card">
-                <div class="block-info">
-                    <h3><a href="#" style="text-decoration:none; color:#0f172a;">{{ "طقم أثاث مكتبي مودرن - Executive Office Set"|truncatechars:35 }}</a></h3>
-                    <div class="block-meta">
-                        <span>الناشر: <b>المهندس أحمد</b></span> | 
-                        <span class="badge badge-furn">أثاث وديكور</span> | 
-                        <span class="meta-pill">💾 {{ 8900000|filesizeformat }}</span>
-                    </div>
-                </div>
-                <div class="block-actions">
-                    <span style="font-size: 0.88rem; color: #64748b;">📥 {{ 210|add:30 }} تحميل</span>
-                    <span class="rating-badge" style="color: #d97706;">⭐ جيد جداً (4.3)</span>
-                    <span style="font-size: 0.8rem; color: #94a3b8;">📅 {{ "now"|date:"Y-m-d" }}</span>
-                </div>
-            </div>
-
+            {% empty %}
+            <p style="text-align: center; color: #64748b; padding: 20px;">لا توجد بلوكات مطابقة لعملية البحث.</p>
+            {% endfor %}
         </div>
     </div>
 
-    <!-- فوتر الموقع - الخطوط والشعار باللون الأبيض -->
+    <!-- فوتر الموقع -->
     <footer class="site-footer">
         <div class="footer-content">
-            <div class="footer-logo">{{ "ArchBlocks"|upper }}</div>
+            <div class="footer-logo">{{ project_title|upper }}</div>
             <div class="footer-links">
                 <a href="{% url 'blocks:home' %}">الرئيسية</a>
                 <a href="{% url 'blocks:my_blocks' %}">بلوكاتي</a>
